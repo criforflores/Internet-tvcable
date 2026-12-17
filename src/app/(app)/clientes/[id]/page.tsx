@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { formatearDia, formatearFechaBolivia } from "@/lib/fechas";
 import { formatearBs, totalPendiente } from "@/lib/montos";
 import { obtenerCliente } from "@/lib/servicios/clientes";
+import { EditarContrato } from "./editar-contrato";
 
 export const metadata: Metadata = { title: "Cliente · RedCable" };
 
@@ -18,13 +19,24 @@ function Estado({ ok, si, no }: { ok: boolean; si: string; no: string }) {
 }
 
 export default async function ClientePage({ params, searchParams }: PageProps<"/clientes/[id]">) {
-  await exigirRol(["ADMIN", "REGISTRO", "CAJERO"]);
+  const usuario = await exigirRol(["ADMIN", "REGISTRO", "CAJERO"]);
   const { id } = await params;
   const { nuevo } = await searchParams;
   const clienteId = Number(id);
   if (!Number.isInteger(clienteId) || clienteId <= 0) notFound();
   const cliente = await obtenerCliente(db, clienteId);
   if (!cliente) notFound();
+
+  const esAdmin = usuario.rol === "ADMIN";
+  const planes = esAdmin
+    ? (await db.plan.findMany({ orderBy: { precioMensual: "asc" } })).map((p) => ({
+        id: p.id,
+        tipo: p.tipo,
+        nombre: p.nombre,
+        precio: p.precioMensual.toNumber(),
+        activo: p.activo,
+      }))
+    : [];
 
   const deudas = cliente.contratos.flatMap((c) => c.deudas);
   const pendiente = totalPendiente(deudas.map((d) => ({ monto: d.monto.toNumber(), estado: d.estado })));
@@ -72,6 +84,9 @@ export default async function ClientePage({ params, searchParams }: PageProps<"/
               <p>
                 Precio mensual: <strong>{formatearBs(c.precioAcordado.toNumber())}</strong>
                 {c.descuento.toNumber() > 0 && <> (descuento {formatearBs(c.descuento.toNumber())})</>}
+                {c.precioEspecial && (
+                  <span className="ml-1 rounded bg-violet-50 px-1.5 py-0.5 text-xs text-violet-800">Precio especial</span>
+                )}
               </p>
               <p className="text-stone-500">Alta: {formatearFechaBolivia(c.fechaAlta)}</p>
             </div>
@@ -90,6 +105,21 @@ export default async function ClientePage({ params, searchParams }: PageProps<"/
                   </p>
                 )}
               </div>
+            )}
+            {esAdmin && (
+              <EditarContrato
+                key={`${c.planInternetId}-${c.planTvId}-${c.precioAcordado}`}
+                contratoId={c.id}
+                planesInternet={planes.filter((p) => p.tipo === "INTERNET")}
+                planesTv={planes.filter((p) => p.tipo === "TV")}
+                actual={{
+                  planInternetId: c.planInternetId,
+                  planTvId: c.planTvId,
+                  descuento: c.descuento.toNumber(),
+                  precio: c.precioAcordado.toNumber(),
+                  especial: c.precioEspecial,
+                }}
+              />
             )}
           </div>
         ))}

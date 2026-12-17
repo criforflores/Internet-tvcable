@@ -89,6 +89,8 @@ model Contrato {
   /// Precio mensual final ya con descuento, congelado al contratar.
   precioAcordado Decimal        @map("precio_acordado") @db.Decimal(10, 2)
   descuento      Decimal        @default(0) @db.Decimal(10, 2)
+  /// true si el precio se fijó a mano (cliente especial) en vez de calcularse de los planes.
+  precioEspecial Boolean        @default(false) @map("precio_especial")
   estado         EstadoContrato @default(ACTIVO)
   fechaAlta      DateTime       @default(now()) @map("fecha_alta")
   instalacion    Instalacion?

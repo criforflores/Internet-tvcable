@@ -10,10 +10,11 @@ import { ErrorNegocio, esViolacionUnica } from "./errores";
 
 type Db = PrismaClient;
 
-async function planActivo(db: Db, id: number | undefined, tipo: "INTERNET" | "TV") {
+async function planActivo(db: Db, id: number | undefined, tipo: "INTERNET" | "TV", actualId?: number | null) {
   if (id == null) return null;
   const plan = await db.plan.findUnique({ where: { id } });
-  if (!plan || !plan.activo || plan.tipo !== tipo) {
+  // Un plan dado de baja se puede conservar en un contrato que ya lo tenía, pero no asignar de nuevo.
+  if (!plan || (!plan.activo && plan.id !== actualId) || plan.tipo !== tipo) {
     throw new ErrorNegocio(`El plan de ${tipo === "TV" ? "TV" : "internet"} elegido no está disponible`);
   }
   return plan;
@@ -155,4 +156,56 @@ export function listarInstalaciones(db: Db) {
       include,
     }),
   ]);
+}
+
+export type CambioContrato = {
+  planInternetId?: number;
+  planTvId?: number;
+  descuento: number;
+  /** Precio mensual fijado a mano para un cliente especial; reemplaza el cálculo por planes. */
+  precioEspecial?: number;
+};
+
+/**
+ * Cambia los servicios o el precio de un contrato (p. ej. un cliente especial).
+ * Solo afecta a las mensualidades que se generen después: las deudas ya creadas guardan su monto.
+ */
+export async function actualizarContrato(db: Db, contratoId: number, cambio: CambioContrato) {
+  const contrato = await db.contrato.findUnique({ where: { id: contratoId } });
+  if (!contrato) throw new ErrorNegocio("El contrato no existe");
+
+  if (cambio.planInternetId == null && cambio.planTvId == null) {
+    throw new ErrorNegocio("Elige al menos un plan de internet o de TV", "planInternetId");
+  }
+  const internet = await planActivo(db, cambio.planInternetId, "INTERNET", contrato.planInternetId);
+  const tv = await planActivo(db, cambio.planTvId, "TV", contrato.planTvId);
+
+  let precio: number;
+  let descuento = cambio.descuento;
+  if (cambio.precioEspecial != null) {
+    if (cambio.precioEspecial <= 0) throw new ErrorNegocio("El precio especial debe ser mayor a 0", "precioEspecial");
+    precio = cambio.precioEspecial;
+    descuento = 0;
+  } else {
+    try {
+      precio = calcularPrecioContrato({
+        precioInternet: internet?.precioMensual.toNumber(),
+        precioTv: tv?.precioMensual.toNumber(),
+        descuento,
+      });
+    } catch (e) {
+      throw new ErrorNegocio((e as Error).message, "descuento");
+    }
+  }
+
+  return db.contrato.update({
+    where: { id: contratoId },
+    data: {
+      planInternetId: internet?.id ?? null,
+      planTvId: tv?.id ?? null,
+      descuento,
+      precioAcordado: precio,
+      precioEspecial: cambio.precioEspecial != null,
+    },
+  });
 }

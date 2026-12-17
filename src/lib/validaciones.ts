@@ -90,3 +90,19 @@ export const CambioUsuarioSchema = z.object({
   rol: z.enum(ROLES).optional(),
   activo: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
 });
+
+export const CambioContratoSchema = z
+  .object({
+    contratoId: z.coerce.number().int().positive(),
+    planInternetId: idOpcional,
+    planTvId: idOpcional,
+    descuento: monto("El descuento"),
+    precioEspecial: z.preprocess(
+      (v) => (v === "" || v == null ? undefined : v),
+      monto("El precio especial").refine((n) => n > 0, { error: "El precio especial debe ser mayor a 0" }).optional(),
+    ),
+  })
+  .refine((d) => d.planInternetId != null || d.planTvId != null, {
+    error: "Elige al menos un plan de internet o de TV",
+    path: ["planInternetId"],
+  });
