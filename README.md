@@ -2,6 +2,8 @@
 
 Registro de servicios de internet y TV cable: clientes, servicios contratados, instalaciones, deudas y cobros. Proyecto final del curso «Desarrollo de Software con IA y Claude Code».
 
+La definición del proyecto (rutas, flujo, datos y reglas) está en [docs/FICHA.md](docs/FICHA.md).
+
 ## Stack
 
 - Next.js 16 (App Router) con TypeScript en modo strict y Tailwind CSS
