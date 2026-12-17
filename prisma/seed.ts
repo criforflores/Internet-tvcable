@@ -44,8 +44,8 @@ async function main() {
     });
   }
 
-  // Clientes de demostración, solo si la base está vacía.
-  if ((await db.cliente.count()) === 0) {
+  // Clientes de demostración, solo si la base está vacía y no se desactivaron con SEED_DEMO=false.
+  if (process.env.SEED_DEMO !== "false" && (await db.cliente.count()) === 0) {
     const planes = await db.plan.findMany();
     const plan = (nombre: string) => planes.find((p) => p.nombre === nombre)!;
     const tecnico = await db.tecnico.findFirstOrThrow();

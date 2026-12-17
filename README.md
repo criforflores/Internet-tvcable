@@ -8,7 +8,7 @@ Registro de servicios de internet y TV cable: clientes, servicios contratados, i
 - PostgreSQL con Prisma 7 (migraciones en `prisma/migrations`)
 - Sesión propia: cookie `httpOnly` firmada con JWT (jose) y contraseñas con bcrypt
 - Tests con Vitest
-- Despliegue en Vercel con PostgreSQL en Neon
+- Despliegue en Vercel con Prisma Postgres (o Neon)
 
 ## Roles
 
@@ -50,22 +50,18 @@ Cambia estas contraseñas antes de usar el sistema con datos reales.
 | `npm run db:deploy` | Aplica migraciones pendientes (producción) |
 | `npm run db:seed` | Carga los datos semilla |
 
-## Despliegue en Vercel con Neon
+## Despliegue en Vercel
 
-1. **Base de datos.** En Vercel, abre el proyecto → *Storage* → *Create Database* → **Neon** (plan gratuito, región cercana, p. ej. `sa-east-1`). Vercel crea `DATABASE_URL` sola. Si creas la base directo en neon.tech, copia la cadena *pooled* (con `-pooler` y `?sslmode=require`).
-2. **Variables de entorno** (Settings → Environment Variables), para *Production* y *Preview*:
-   - `DATABASE_URL`: la de Neon (si no la creó la integración).
-   - `SESSION_SECRET`: genera una con `openssl rand -base64 32`.
-3. **Importa el repo** en Vercel (*Add New → Project → criforflores/internet-tvcable*). No hace falta cambiar nada: el build corre `prisma generate && next build`.
-4. **Migraciones y semilla**, una vez, desde tu máquina contra Neon:
+1. **Importa el repo** en Vercel (*Add New → Project → criforflores/internet-tvcable*).
+2. **Base de datos:** en *Optional Integrations* (o luego en *Storage*) agrega **Prisma Postgres** y conéctala a *Production* y *Preview*. Crea `DATABASE_URL` sola (una URL `postgres://…db.prisma.io…`), que es la que usa la app. También sirve Neon: usa su cadena con `?sslmode=require` como `DATABASE_URL`.
+3. **Variables de entorno** (Settings → Environment Variables):
+   - `SESSION_SECRET`: obligatoria; genera una con `openssl rand -base64 32` (o cualquier texto aleatorio de más de 32 caracteres).
+   - `SEED_PASSWORD`: contraseña inicial de los usuarios semilla (si no la defines es `cambiar123`).
+   - `SEED_DEMO=false`: opcional, para no cargar los 3 clientes de demostración.
+4. **Deploy.** En producción el build (`scripts/build.sh`) aplica las migraciones y la semilla automáticamente; la semilla no duplica datos en los siguientes deploys.
+5. Entra con `admin@redcable.bo` y la contraseña de `SEED_PASSWORD`. Desde **Usuarios** crea las cuentas reales y desactiva las de ejemplo que no uses.
 
-   ```bash
-   DATABASE_URL="<cadena de Neon>" npm run db:deploy
-   DATABASE_URL="<cadena de Neon>" SEED_PASSWORD="<contraseña inicial>" npm run db:seed
-   ```
-
-   Cada vez que una rama agregue una migración, vuelve a correr `db:deploy` antes o justo después de publicar.
-5. Entra con `admin@redcable.bo` y la contraseña de `SEED_PASSWORD`, y desde **Usuarios** crea las cuentas reales. Desactiva los usuarios de ejemplo que no uses.
+Si agregas las variables después del primer deploy, vuelve a desplegar (*Deployments → … → Redeploy*) para que se apliquen.
 
 ## Avance
 
@@ -73,4 +69,4 @@ Cambia estas contraseñas antes de usar el sistema con datos reales.
 - [x] Sesión 2: `/clientes/nuevo`, `/clientes/[id]`, `/instalaciones`
 - [x] Sesión 3: `/cobros` (generar deudas del mes sin duplicados y registrar pagos)
 - [x] Sesión 4: `/planes`, `/usuarios` y guía de despliegue
-- [ ] Publicar en Vercel con Neon (pasos arriba)
+- [ ] Publicar en Vercel (pasos arriba)
