@@ -60,5 +60,5 @@ Cambia estas contraseñas antes de usar el sistema con datos reales.
 
 - [x] Sesión 1: base del proyecto, esquema, semilla, login con roles y `/clientes`
 - [x] Sesión 2: `/clientes/nuevo`, `/clientes/[id]`, `/instalaciones`
-- [ ] Sesión 3: `/cobros` (generar deudas del mes sin duplicados y registrar pagos)
+- [x] Sesión 3: `/cobros` (generar deudas del mes sin duplicados y registrar pagos)
 - [ ] Sesión 4: `/planes`, `/usuarios`, despliegue y pulido

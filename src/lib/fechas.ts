@@ -45,3 +45,16 @@ export function fechaInstalacionValida(dia: string, ahora: Date = new Date()): b
   if (fechaDesdeDia(dia).toISOString().slice(0, 10) !== dia) return false; // p. ej. 2026-02-30
   return dia >= diaBolivia(ahora) && dia <= fechaMaximaInstalacion(ahora);
 }
+
+/** Instante en que empieza el día actual de Bolivia (00:00 en UTC−4). */
+export function inicioDiaBolivia(ahora: Date = new Date()): Date {
+  return new Date(`${diaBolivia(ahora)}T04:00:00Z`);
+}
+
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** "2026-12" → "diciembre 2026". */
+export function nombrePeriodo(periodo: string): string {
+  const [a, m] = periodo.split("-");
+  return `${MESES[Number(m) - 1] ?? m} ${a}`;
+}

@@ -16,3 +16,16 @@ describe("fechas en hora de Bolivia (UTC−4)", () => {
     expect(fechaMaximaInstalacion(new Date("2027-01-01T01:00:00Z"))).toBe("2027-01-02");
   });
 });
+
+import { inicioDiaBolivia, nombrePeriodo } from "@/lib/fechas";
+
+describe("inicioDiaBolivia y nombrePeriodo", () => {
+  it("el día de Bolivia empieza a las 04:00 UTC", () => {
+    expect(inicioDiaBolivia(new Date("2026-12-17T14:00:00Z")).toISOString()).toBe("2026-12-17T04:00:00.000Z");
+    expect(inicioDiaBolivia(new Date("2026-12-18T02:00:00Z")).toISOString()).toBe("2026-12-17T04:00:00.000Z");
+  });
+
+  it("nombra el periodo en español", () => {
+    expect(nombrePeriodo("2027-01")).toBe("enero 2027");
+  });
+});
