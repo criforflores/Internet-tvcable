@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  ADMIN
+  REGISTRO
+  CAJERO
+}
+
+enum TipoPlan {
+  INTERNET
+  TV
+}
+
+enum EstadoContrato {
+  ACTIVO
+  INACTIVO
+}
+
+enum EstadoInstalacion {
+  PENDIENTE
+  REALIZADA
+}
+
+enum TipoDeuda {
+  INSTALACION
+  MENSUAL
+}
+
+enum EstadoDeuda {
+  PENDIENTE
+  PAGADA
+}
+
+model Usuario {
+  id           Int      @id @default(autoincrement())
+  nombre       String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  rol          Rol
+  activo       Boolean  @default(true)
+  creadoEn     DateTime @default(now()) @map("creado_en")
+  pagos        Pago[]
+
+  @@map("usuarios")
+}
+
+model Cliente {
+  id                  Int        @id @default(autoincrement())
+  nombre              String
+  ci                  String     @unique
+  telefono            String
+  referenciaUbicacion String     @map("referencia_ubicacion")
+  fechaRegistro       DateTime   @default(now()) @map("fecha_registro")
+  contratos           Contrato[]
+
+  @@index([nombre])
+  @@map("clientes")
+}
+
+model Plan {
+  id                Int        @id @default(autoincrement())
+  tipo              TipoPlan
+  nombre            String
+  detalle           String
+  precioMensual     Decimal    @map("precio_mensual") @db.Decimal(10, 2)
+  activo            Boolean    @default(true)
+  contratosInternet Contrato[] @relation("PlanInternet")
+  contratosTv       Contrato[] @relation("PlanTv")
+
+  @@unique([tipo, nombre])
+  @@map("planes")
+}
+
+model Contrato {
+  id             Int            @id @default(autoincrement())
+  clienteId      Int            @map("cliente_id")
+  cliente        Cliente        @relation(fields: [clienteId], references: [id])
+  planInternetId Int?           @map("plan_internet_id")
+  planInternet   Plan?          @relation("PlanInternet", fields: [planInternetId], references: [id])
+  planTvId       Int?           @map("plan_tv_id")
+  planTv         Plan?          @relation("PlanTv", fields: [planTvId], references: [id])
+  /// Precio mensual final ya con descuento, congelado al contratar.
+  precioAcordado Decimal        @map("precio_acordado") @db.Decimal(10, 2)
+  descuento      Decimal        @default(0) @db.Decimal(10, 2)
+  estado         EstadoContrato @default(ACTIVO)
+  fechaAlta      DateTime       @default(now()) @map("fecha_alta")
+  instalacion    Instalacion?
+  deudas         Deuda[]
+
+  @@index([clienteId])
+  @@map("contratos")
+}
+
+model Tecnico {
+  id            Int           @id @default(autoincrement())
+  nombre        String
+  telefono      String
+  instalaciones Instalacion[]
+
+  @@map("tecnicos")
+}
+
+model Instalacion {
+  id              Int               @id @default(autoincrement())
+  contratoId      Int               @unique @map("contrato_id")
+  contrato        Contrato          @relation(fields: [contratoId], references: [id])
+  tecnicoId       Int?              @map("tecnico_id")
+  tecnico         Tecnico?          @relation(fields: [tecnicoId], references: [id])
+  fechaProgramada DateTime          @map("fecha_programada") @db.Date
+  fechaRealizada  DateTime?         @map("fecha_realizada")
+  costo           Decimal?          @db.Decimal(10, 2)
+  estado          EstadoInstalacion @default(PENDIENTE)
+
+  @@index([estado, fechaProgramada])
+  @@map("instalaciones")
+}
+
+model Deuda {
+  id         Int         @id @default(autoincrement())
+  contratoId Int         @map("contrato_id")
+  contrato   Contrato    @relation(fields: [contratoId], references: [id])
+  tipo       TipoDeuda
+  /// Periodo "AAAA-MM" en hora de Bolivia. Nulo para la deuda de instalación.
+  periodo    String?     @db.Char(7)
+  monto      Decimal     @db.Decimal(10, 2)
+  estado     EstadoDeuda @default(PENDIENTE)
+  creadaEn   DateTime    @default(now()) @map("creada_en")
+  pago       Pago?
+
+  @@unique([contratoId, tipo, periodo])
+  @@index([estado])
+  @@map("deudas")
+}
+
+model Pago {
+  id        Int      @id @default(autoincrement())
+  deudaId   Int      @unique @map("deuda_id")
+  deuda     Deuda    @relation(fields: [deudaId], references: [id])
+  monto     Decimal  @db.Decimal(10, 2)
+  fecha     DateTime @default(now())
+  usuarioId Int      @map("usuario_id")
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+
+  @@map("pagos")
+}
