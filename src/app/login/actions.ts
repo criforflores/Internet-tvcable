@@ -8,7 +8,7 @@ import { RUTA_INICIO } from "@/lib/permisos";
 import { borrarSesion, crearSesion } from "@/lib/session";
 
 const LoginSchema = z.object({
-  email: z.email({ error: "Ingresa un correo válido" }).trim().toLowerCase(),
+  email: z.string().trim().toLowerCase().pipe(z.email({ error: "Ingresa un correo válido" })),
   password: z.string().min(1, { error: "Ingresa tu contraseña" }),
 });
 

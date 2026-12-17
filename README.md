@@ -50,15 +50,27 @@ Cambia estas contraseñas antes de usar el sistema con datos reales.
 | `npm run db:deploy` | Aplica migraciones pendientes (producción) |
 | `npm run db:seed` | Carga los datos semilla |
 
-## Despliegue en Vercel
+## Despliegue en Vercel con Neon
 
-1. Crea una base en Neon (o desde la integración de Neon en Vercel) y copia la cadena de conexión.
-2. En Vercel, define `DATABASE_URL` y `SESSION_SECRET` (`openssl rand -base64 32`).
-3. Aplica migraciones y semilla contra Neon desde tu máquina: `DATABASE_URL=... npm run db:deploy && DATABASE_URL=... npm run db:seed`.
+1. **Base de datos.** En Vercel, abre el proyecto → *Storage* → *Create Database* → **Neon** (plan gratuito, región cercana, p. ej. `sa-east-1`). Vercel crea `DATABASE_URL` sola. Si creas la base directo en neon.tech, copia la cadena *pooled* (con `-pooler` y `?sslmode=require`).
+2. **Variables de entorno** (Settings → Environment Variables), para *Production* y *Preview*:
+   - `DATABASE_URL`: la de Neon (si no la creó la integración).
+   - `SESSION_SECRET`: genera una con `openssl rand -base64 32`.
+3. **Importa el repo** en Vercel (*Add New → Project → criforflores/internet-tvcable*). No hace falta cambiar nada: el build corre `prisma generate && next build`.
+4. **Migraciones y semilla**, una vez, desde tu máquina contra Neon:
+
+   ```bash
+   DATABASE_URL="<cadena de Neon>" npm run db:deploy
+   DATABASE_URL="<cadena de Neon>" SEED_PASSWORD="<contraseña inicial>" npm run db:seed
+   ```
+
+   Cada vez que una rama agregue una migración, vuelve a correr `db:deploy` antes o justo después de publicar.
+5. Entra con `admin@redcable.bo` y la contraseña de `SEED_PASSWORD`, y desde **Usuarios** crea las cuentas reales. Desactiva los usuarios de ejemplo que no uses.
 
 ## Avance
 
 - [x] Sesión 1: base del proyecto, esquema, semilla, login con roles y `/clientes`
 - [x] Sesión 2: `/clientes/nuevo`, `/clientes/[id]`, `/instalaciones`
 - [x] Sesión 3: `/cobros` (generar deudas del mes sin duplicados y registrar pagos)
-- [ ] Sesión 4: `/planes`, `/usuarios`, despliegue y pulido
+- [x] Sesión 4: `/planes`, `/usuarios` y guía de despliegue
+- [ ] Publicar en Vercel con Neon (pasos arriba)

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROLES } from "./permisos";
 import { fechaInstalacionValida, fechaMaximaInstalacion } from "./fechas";
 
 /** Campo de formulario opcional que llega como "" cuando no se elige nada. */
@@ -70,3 +71,22 @@ export function erroresPorCampo(error: z.ZodError): ErroresCampo {
   }
   return out;
 }
+
+export const PlanSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  precioMensual: monto("El precio").refine((n) => n > 0, { error: "El precio debe ser mayor a 0" }),
+  activo: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+});
+
+export const NuevoUsuarioSchema = z.object({
+  nombre: z.string().trim().min(3, { error: "Escribe el nombre" }).max(120),
+  email: z.string().trim().toLowerCase().pipe(z.email({ error: "Correo inválido" })),
+  password: z.string().min(8, { error: "La contraseña debe tener al menos 8 caracteres" }).max(72),
+  rol: z.enum(ROLES, { error: "Elige un rol" }),
+});
+
+export const CambioUsuarioSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  rol: z.enum(ROLES).optional(),
+  activo: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+});

@@ -84,3 +84,23 @@ describe("CompletarInstalacionSchema", () => {
     expect(CompletarInstalacionSchema.safeParse({ instalacionId: "3", costo: "abc" }).success).toBe(false);
   });
 });
+
+import { CambioUsuarioSchema, NuevoUsuarioSchema, PlanSchema } from "@/lib/validaciones";
+
+describe("formularios de administración", () => {
+  it("PlanSchema lee la casilla y exige precio positivo", () => {
+    expect(PlanSchema.parse({ id: "1", precioMensual: "120.5", activo: "on" })).toEqual({ id: 1, precioMensual: 120.5, activo: true });
+    expect(PlanSchema.parse({ id: "1", precioMensual: "120", activo: "false" }).activo).toBe(false);
+    expect(PlanSchema.safeParse({ id: "1", precioMensual: "0", activo: "on" }).success).toBe(false);
+  });
+
+  it("NuevoUsuarioSchema normaliza el correo y exige 8 caracteres y un rol válido", () => {
+    expect(NuevoUsuarioSchema.parse({ nombre: "Ana", email: " Ana@RedCable.bo ", password: "12345678", rol: "CAJERO" }).email).toBe("ana@redcable.bo");
+    expect(NuevoUsuarioSchema.safeParse({ nombre: "Ana", email: "a@b.bo", password: "corta", rol: "CAJERO" }).success).toBe(false);
+    expect(NuevoUsuarioSchema.safeParse({ nombre: "Ana", email: "a@b.bo", password: "12345678", rol: "JEFE" }).success).toBe(false);
+  });
+
+  it("CambioUsuarioSchema convierte activo a booleano", () => {
+    expect(CambioUsuarioSchema.parse({ id: "4", activo: "false" })).toEqual({ id: 4, activo: false });
+  });
+});
