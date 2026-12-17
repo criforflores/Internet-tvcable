@@ -50,6 +50,8 @@ async function main() {
     const plan = (nombre: string) => planes.find((p) => p.nombre === nombre)!;
     const tecnico = await db.tecnico.findFirstOrThrow();
     const periodo = periodoBolivia();
+    // Los clientes demo se instalaron el mes pasado, así que ya deben la mensualidad de este mes.
+    const haceUnMes = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000);
     const cajero = await db.usuario.findUniqueOrThrow({ where: { email: "cajero@redcable.bo" } });
     // Una deuda pagada siempre lleva su pago registrado.
     const deuda = (tipo: "INSTALACION" | "MENSUAL", per: string | null, monto: number, pendiente: boolean) =>
@@ -77,14 +79,16 @@ async function main() {
           ci: d.ci,
           telefono: d.telefono,
           referenciaUbicacion: d.ref,
+          fechaRegistro: haceUnMes,
           contratos: {
             create: {
+              fechaAlta: haceUnMes,
               planInternetId: pi?.id,
               planTvId: pt?.id,
               precioAcordado: precio,
               descuento: d.descuento,
               instalacion: {
-                create: { tecnicoId: tecnico.id, fechaProgramada: new Date(), fechaRealizada: new Date(), costo: 150, estado: "REALIZADA" },
+                create: { tecnicoId: tecnico.id, fechaProgramada: haceUnMes, fechaRealizada: haceUnMes, costo: 150, estado: "REALIZADA" },
               },
               deudas: {
                 create: [

@@ -31,8 +31,8 @@ export default async function CobrosPage({ searchParams }: PageProps<"/cobros">)
         <h1 className="text-2xl font-bold">Cobros</h1>
         <div className="rounded-lg border border-stone-200 bg-white p-4">
           <p className="mb-3 text-sm text-stone-600">
-            Crea la mensualidad de {mes} para cada contrato activo con la instalación realizada. Puedes pulsarlo de
-            nuevo sin crear duplicados.
+            Crea la mensualidad de {mes} para cada contrato activo instalado antes de este mes (en el mes de la
+            instalación solo se cobra la instalación). Puedes pulsarlo de nuevo sin crear duplicados.
           </p>
           <GenerarDeudas mes={mes} />
         </div>

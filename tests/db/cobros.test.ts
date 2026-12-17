@@ -8,11 +8,15 @@ describe.skipIf(!hayBaseDeTest)("deudas del mes y pagos (PostgreSQL)", () => {
   let s: Awaited<ReturnType<typeof sembrarBasico>>;
   let cajeroId: number;
 
+  const NOV = new Date("2026-11-20T14:00:00Z"); // fecha de instalación por defecto
   const DIC = new Date("2026-12-17T14:00:00Z");
   const ENE = new Date("2027-01-05T14:00:00Z");
 
-  async function cliente(ci: string, opts: { instalado?: boolean; descuento?: number; activo?: boolean } = {}) {
-    const { instalado = true, descuento = 0, activo = true } = opts;
+  async function cliente(
+    ci: string,
+    opts: { instalado?: boolean; descuento?: number; activo?: boolean; instaladoEl?: Date } = {},
+  ) {
+    const { instalado = true, descuento = 0, activo = true, instaladoEl = NOV } = opts;
     const id = await registrarCliente(db, {
       nombre: `Cliente ${ci}`,
       ci,
@@ -25,7 +29,7 @@ describe.skipIf(!hayBaseDeTest)("deudas del mes y pagos (PostgreSQL)", () => {
       tecnicoId: s.tecnico.id,
     });
     const contrato = await db.contrato.findFirstOrThrow({ where: { clienteId: id }, include: { instalacion: true } });
-    if (instalado) await completarInstalacion(db, contrato.instalacion!.id, 0);
+    if (instalado) await completarInstalacion(db, contrato.instalacion!.id, 0, instaladoEl);
     if (!activo) await db.contrato.update({ where: { id: contrato.id }, data: { estado: "INACTIVO" } });
     return contrato;
   }
@@ -49,6 +53,14 @@ describe.skipIf(!hayBaseDeTest)("deudas del mes y pagos (PostgreSQL)", () => {
     expect(deudas).toHaveLength(1);
     expect(deudas[0].contratoId).toBe(a.id);
     expect(deudas[0].monto.toNumber()).toBe(150);
+  });
+
+  it("en el mes de la instalación solo se cobra la instalación; la mensualidad empieza el mes siguiente", async () => {
+    const c = await cliente("1001", { instaladoEl: new Date("2026-12-01T05:00:00Z") });
+    expect(await generarDeudasDelMes(db, DIC)).toMatchObject({ creadas: 0 });
+    expect(await generarDeudasDelMes(db, ENE)).toMatchObject({ periodo: "2027-01", creadas: 1 });
+    const d = await db.deuda.findFirstOrThrow({ where: { tipo: "MENSUAL" } });
+    expect(d).toMatchObject({ contratoId: c.id, periodo: "2027-01" });
   });
 
   it("pulsar dos veces en el mismo mes no duplica; el mes siguiente sí genera", async () => {

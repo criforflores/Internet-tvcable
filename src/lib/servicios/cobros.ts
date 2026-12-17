@@ -8,15 +8,24 @@ type Db = PrismaClient;
 export type ResultadoGeneracion = { periodo: string; creadas: number; yaExistian: number };
 
 /**
- * Crea la deuda mensual de cada contrato activo con la instalación realizada, por su precio acordado.
+ * ¿Se cobra mensualidad de `periodo` a un contrato instalado en `fechaRealizada`?
+ * En el mes de la instalación solo se cobra la instalación; la mensualidad empieza el mes siguiente.
+ */
+export function cobraMensualidad(fechaRealizada: Date | null, periodo: string): boolean {
+  return fechaRealizada != null && periodoBolivia(fechaRealizada) < periodo;
+}
+
+/**
+ * Crea la deuda mensual de cada contrato activo instalado antes de este mes, por su precio acordado.
  * Se puede pulsar varias veces: la restricción única (contrato, tipo, periodo) evita duplicados.
  */
 export async function generarDeudasDelMes(db: Db, ahora: Date = new Date()): Promise<ResultadoGeneracion> {
   const periodo = periodoBolivia(ahora);
-  const contratos = await db.contrato.findMany({
+  const candidatos = await db.contrato.findMany({
     where: { estado: "ACTIVO", instalacion: { estado: "REALIZADA" } },
-    select: { id: true, precioAcordado: true },
+    select: { id: true, precioAcordado: true, instalacion: { select: { fechaRealizada: true } } },
   });
+  const contratos = candidatos.filter((c) => cobraMensualidad(c.instalacion?.fechaRealizada ?? null, periodo));
   const { count } = await db.deuda.createMany({
     data: contratos.map((c) => ({ contratoId: c.id, tipo: "MENSUAL" as const, periodo, monto: c.precioAcordado })),
     skipDuplicates: true,

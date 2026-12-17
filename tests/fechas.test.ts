@@ -29,3 +29,20 @@ describe("inicioDiaBolivia y nombrePeriodo", () => {
     expect(nombrePeriodo("2027-01")).toBe("enero 2027");
   });
 });
+
+import { cobraMensualidad } from "@/lib/servicios/cobros";
+
+describe("cobraMensualidad", () => {
+  it("no cobra el mes de la instalación, sí el siguiente", () => {
+    expect(cobraMensualidad(new Date("2026-12-10T15:00:00Z"), "2026-12")).toBe(false);
+    expect(cobraMensualidad(new Date("2026-12-10T15:00:00Z"), "2027-01")).toBe(true);
+  });
+
+  it("usa la hora de Bolivia: instalado el 30/11 a las 23:00 cuenta como noviembre", () => {
+    expect(cobraMensualidad(new Date("2026-12-01T03:00:00Z"), "2026-12")).toBe(true);
+  });
+
+  it("sin instalación no cobra", () => {
+    expect(cobraMensualidad(null, "2026-12")).toBe(false);
+  });
+});
