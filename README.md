@@ -43,7 +43,7 @@ Cambia estas contraseñas antes de usar el sistema con datos reales.
 | Script | Qué hace |
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo |
-| `npm test` | Tests unitarios (Vitest) |
+| `npm test` | Tests (Vitest). Los de base de datos corren si `TEST_DATABASE_URL` apunta a una base `*_test` con migraciones aplicadas |
 | `npm run typecheck` | Genera tipos y corre `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | Crea y aplica migraciones en desarrollo |
@@ -59,6 +59,6 @@ Cambia estas contraseñas antes de usar el sistema con datos reales.
 ## Avance
 
 - [x] Sesión 1: base del proyecto, esquema, semilla, login con roles y `/clientes`
-- [ ] Sesión 2: `/clientes/nuevo`, `/clientes/[id]`, `/instalaciones`
+- [x] Sesión 2: `/clientes/nuevo`, `/clientes/[id]`, `/instalaciones`
 - [ ] Sesión 3: `/cobros` (generar deudas del mes sin duplicados y registrar pagos)
 - [ ] Sesión 4: `/planes`, `/usuarios`, despliegue y pulido

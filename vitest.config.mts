@@ -3,5 +3,6 @@ import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  test: { environment: "node", include: ["tests/**/*.test.ts"] },
+  // Los tests de base comparten una sola base de test, así que los archivos corren en serie.
+  test: { environment: "node", include: ["tests/**/*.test.ts"], fileParallelism: false },
 });

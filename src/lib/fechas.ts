@@ -22,3 +22,26 @@ export function fechaMaximaInstalacion(desde: Date = new Date()): string {
   b.setUTCDate(b.getUTCDate() + 2);
   return b.toISOString().slice(0, 10);
 }
+
+/** Convierte "AAAA-MM-DD" en Date a medianoche UTC, como se guarda una columna DATE. */
+export function fechaDesdeDia(dia: string): Date {
+  return new Date(`${dia}T00:00:00Z`);
+}
+
+/** Muestra una columna DATE (guardada a medianoche UTC) como dd/mm/aaaa. */
+export function formatearDia(fecha: Date): string {
+  const [a, m, d] = fecha.toISOString().slice(0, 10).split("-");
+  return `${d}/${m}/${a}`;
+}
+
+/** Muestra un instante como dd/mm/aaaa en hora de Bolivia. */
+export function formatearFechaBolivia(fecha: Date): string {
+  return formatearDia(fechaDesdeDia(diaBolivia(fecha)));
+}
+
+/** La instalación se agenda entre hoy y hoy + 2 días (hora de Bolivia). */
+export function fechaInstalacionValida(dia: string, ahora: Date = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || Number.isNaN(fechaDesdeDia(dia).getTime())) return false;
+  if (fechaDesdeDia(dia).toISOString().slice(0, 10) !== dia) return false; // p. ej. 2026-02-30
+  return dia >= diaBolivia(ahora) && dia <= fechaMaximaInstalacion(ahora);
+}
